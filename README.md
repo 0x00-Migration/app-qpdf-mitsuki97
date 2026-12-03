@@ -85,6 +85,24 @@
 
 每个处理函数都校验参数、返回 `{ ok: true, output }` 或 `{ error: { code, message } }`，并用 `call.progress` 回报进度。本地可用 `acdev action qpdf <功能名> '<JSON 参数>'` 调试（来自选手指南；需支持 actions 的 acdev 版本）。
 
+## 本地验收环境实测（acdev vm / 真实 Dopame OS）
+
+在 QEMU + TCG 中启动真实 Dopame OS（`Linux dopame 7.3.5-1-ackernel x86_64`，`/etc/os-release` 为 `NAME="Dopame"`），把随包的 `vendor/qpdf/` 通过 QEMU Guest Agent 原样复制进 guest 的 `/tmp/qpdf/`，用与 `server.ts` 完全相同的命令行逐条执行核心功能。**全部通过**，原始证据见 `evidence/vm-acceptance-test.txt`。
+
+| 验证项 | guest 内结果 |
+|---|---|
+| `qpdf --version` | `qpdf version 11.9.1`（随包 Linux x86_64 二进制在干净 Dopame OS 上独立运行，无需系统安装） |
+| 合并两个 PDF（3 页 + 2 页） | 输出 5 页 ✅ |
+| 按页拆分 `1-2` | 输出 2 页 ✅ |
+| 旋转第 1 页 `+90` | 输出 3 页，文件正常生成 ✅ |
+| 加密 256 位 / AESv3 | `R = 6`，stream encryption method: AESv3 ✅ |
+| 无密码打开加密 PDF | 失败（`EXIT=2`），证明加密真实生效 ✅ |
+| 错误密码打开 | 失败（`EXIT=2`）✅ |
+| 正确密码打开 | 成功，3 页 ✅ |
+| 解密 | 成功，输出 3 页 ✅ |
+
+这实证了判定线 1（完整打包）与判定线 2 的 Linux 运行前提：随包二进制在真实 Dopame OS 上可直接运行，四条核心功能等价的 qpdf 命令全部得到预期结果。CI 产物也已检查：`backend/vendor/qpdf/bin/qpdf` 存在且权限为 `100755`。
+
 ## AI 工具
 
 - 使用 Claude Code（claude）辅助编写后端适配层、前端界面、配置与本文档；

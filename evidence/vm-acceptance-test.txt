@@ -1,0 +1,49 @@
+QEMU pid 9964; waiting 100s for guest boot
+=== SETUP ===
+=== version ===
+exit=0
+qpdf version 11.9.1
+Run qpdf --copyright to see copyright and license information.
+
+=== kernel/platform ===
+exit=0
+Linux dopame 7.3.5-1-ackernel #1 SMP PREEMPT_RT Sat, 21 Nov 2026 06:27:44 +0000 x86_64 GNU/Linux
+NAME="Dopame"
+PRETTY_NAME="Dopame"
+ID=cachyos
+
+=== F1 merge (3+2=5 pages) ===
+exit=0
+5
+
+=== F2 split 1-2 (expect 2) ===
+exit=0
+2
+
+=== F3 rotate page 1 (expect 3 pages) ===
+exit=0
+3
+
+=== F4 encrypt 256-bit ===
+exit=0
+ENCRYPTED
+R = 6
+stream encryption method: AESv3
+
+=== F4 no password FAILS ===
+exit=0
+EXIT=2
+
+=== F4 wrong password FAILS ===
+exit=0
+EXIT=2
+
+=== F4 correct password OK ===
+exit=0
+3
+
+=== F4 decrypt (expect 3) ===
+exit=0
+3
+
+DONE qemu_alive=True
