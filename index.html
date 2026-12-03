@@ -1,22 +1,154 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="color-scheme" content="light dark" />
-    <title>My App</title>
+    <title>qpdf — PDF 工具</title>
     <style>
       :root { color-scheme: light dark }
-      body { margin: 0; padding: 32px; font: 15px/1.5 system-ui, sans-serif; color: #1f1d26; background: #f6f5fa }
-      h1 { margin: 0 0 8px; font-size: 22px }
+      * { box-sizing: border-box }
+      body {
+        margin: 0;
+        padding: 24px;
+        font: 14px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: #1f1d26;
+        background: #f6f5fa;
+      }
+      h1 { margin: 0 0 4px; font-size: 20px }
+      .sub { margin: 0 0 18px; color: #6b6876 }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px }
+      .card {
+        background: #fff; border: 1px solid #e2e0ea; border-radius: 12px;
+        padding: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04);
+      }
       @media (prefers-color-scheme: dark) {
         body { color: #e8e6f0; background: #1f1d26 }
+        .sub { color: #a9a5b5 }
+        .card { background: #292732; border-color: #3b3845 }
+        input, select, button { color-scheme: dark }
       }
+      .card h2 { margin: 0 0 4px; font-size: 16px }
+      .card p.hint { margin: 0 0 12px; color: #6b6876; font-size: 12.5px }
+      label { display: block; margin: 8px 0 4px; font-size: 12.5px; font-weight: 600 }
+      input[type=file], input[type=text], input[type=password], select {
+        width: 100%; padding: 7px 9px; border: 1px solid #cfccd8; border-radius: 7px;
+        background: #fff; color: #1f1d26; font: inherit; font-size: 13px;
+      }
+      input[type=file] { padding: 6px }
+      .row { display: flex; gap: 8px }
+      .row > * { flex: 1 }
+      button {
+        margin-top: 12px; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px;
+        background: #5b4bd6; color: #fff; font: inherit; font-size: 13.5px; font-weight: 600;
+        cursor: pointer;
+      }
+      button:hover { background: #4a3cc0 }
+      button:disabled { opacity: .55; cursor: default }
+      .result { margin-top: 12px; font-size: 13px; min-height: 20px }
+      .result.ok { color: #1a8f5a }
+      .result.err { color: #c62828 }
+      a.download {
+        display: inline-block; margin-top: 8px; padding: 6px 10px; border-radius: 7px;
+        background: #e8e5f7; color: #3b2fa0; text-decoration: none; font-weight: 600;
+      }
+      @media (prefers-color-scheme: dark) { a.download { background: #3a3557; color: #cfc6ff } }
+      #status { margin-top: 18px; font-size: 12px; color: #6b6876 }
     </style>
   </head>
   <body>
-    <h1>My App</h1>
-    <p data-i18n="intro"></p>
-    <p id="status"></p>
+    <h1 data-name="qpdf 应用" data-role="heading">qpdf — PDF 工具</h1>
+    <p class="sub" data-name="qpdf 简介" data-role="description">
+      基于开源 qpdf 11.9.1（Linux x86_64，随应用打包），全部操作在本机完成，不上传任何数据。
+    </p>
+
+    <main class="grid" data-name="PDF 工具操作区" data-role="main">
+      <!-- Core function 1: merge -->
+      <section class="card" data-name="合并两个 PDF" data-role="operation">
+        <h2 data-name="合并两个 PDF" data-role="operation-title">1. 合并两个 PDF</h2>
+        <p class="hint">按顺序选择两个 PDF，合并为一个文件。</p>
+        <label data-name="第一个 PDF" data-role="field">第一个 PDF</label>
+        <input id="merge-a" type="file" accept="application/pdf,.pdf" aria-label="第一个 PDF" />
+        <label data-name="第二个 PDF" data-role="field">第二个 PDF</label>
+        <input id="merge-b" type="file" accept="application/pdf,.pdf" aria-label="第二个 PDF" />
+        <button id="merge-run" data-name="执行合并 PDF" data-role="action">合并</button>
+        <div class="result" id="merge-result" data-name="合并结果" data-role="result" aria-live="polite"></div>
+      </section>
+
+      <!-- Core function 2: split -->
+      <section class="card" data-name="按页拆分 PDF" data-role="operation">
+        <h2 data-name="按页拆分 PDF" data-role="operation-title">2. 按页拆分</h2>
+        <p class="hint">输入页码范围，如 1-3 或 1,3,5。</p>
+        <label data-name="源 PDF" data-role="field">源 PDF</label>
+        <input id="split-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <label data-name="页码范围" data-role="field">页码范围</label>
+        <input id="split-pages" type="text" value="1" aria-label="页码范围" />
+        <button id="split-run" data-name="执行拆分 PDF" data-role="action">拆分</button>
+        <div class="result" id="split-result" data-name="拆分结果" data-role="result" aria-live="polite"></div>
+      </section>
+
+      <!-- Core function 3: rotate -->
+      <section class="card" data-name="旋转 PDF 页面" data-role="operation">
+        <h2 data-name="旋转 PDF 页面" data-role="operation-title">3. 旋转指定页</h2>
+        <p class="hint">选择页码范围和旋转角度。</p>
+        <label data-name="源 PDF" data-role="field">源 PDF</label>
+        <input id="rotate-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <div class="row">
+          <div>
+            <label data-name="页码范围" data-role="field">页码范围</label>
+            <input id="rotate-pages" type="text" value="1" aria-label="页码范围" />
+          </div>
+          <div>
+            <label data-name="旋转角度" data-role="field">旋转角度</label>
+            <select id="rotate-angle" aria-label="旋转角度">
+              <option value="+90">顺时针 90°</option>
+              <option value="-90">逆时针 90°</option>
+              <option value="180">180°</option>
+            </select>
+          </div>
+        </div>
+        <button id="rotate-run" data-name="执行旋转 PDF" data-role="action">旋转</button>
+        <div class="result" id="rotate-result" data-name="旋转结果" data-role="result" aria-live="polite"></div>
+      </section>
+
+      <!-- Core function 4: encrypt -->
+      <section class="card" data-name="PDF 加密码" data-role="operation">
+        <h2 data-name="PDF 加密码" data-role="operation-title">4. 加密码 / 解除密码</h2>
+        <p class="hint">先加密，再把加密后的文件拖到下面解密，验证加解密闭环。</p>
+        <label data-name="源 PDF" data-role="field">源 PDF</label>
+        <input id="crypt-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <label data-name="密码" data-role="field">密码</label>
+        <input id="crypt-password" type="text" value="dopame" aria-label="密码" />
+        <div class="row">
+          <button id="encrypt-run" data-name="执行 PDF 加密" data-role="action">加密</button>
+          <button id="decrypt-run" data-name="执行 PDF 解密" data-role="action">解密</button>
+        </div>
+        <div class="result" id="crypt-result" data-name="加解密结果" data-role="result" aria-live="polite"></div>
+      </section>
+
+      <!-- Extra functions -->
+      <section class="card" data-name="PDF 信息检查" data-role="operation">
+        <h2 data-name="PDF 信息检查" data-role="operation-title">5. 查看 PDF 信息 / 检查结构</h2>
+        <p class="hint">显示页数、加密信息，或检查 PDF 结构是否完好。</p>
+        <label data-name="源 PDF" data-role="field">源 PDF</label>
+        <input id="info-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <div class="row">
+          <button id="info-run" data-name="查看 PDF 信息" data-role="action">查看信息</button>
+          <button id="check-run" data-name="检查 PDF 结构" data-role="action">检查结构</button>
+        </div>
+        <div class="result" id="info-result" data-name="信息检查结果" data-role="result" aria-live="polite"></div>
+      </section>
+
+      <section class="card" data-name="逐页拆分" data-role="operation">
+        <h2 data-name="逐页拆分" data-role="operation-title">6. 每一页拆成单独文件</h2>
+        <p class="hint">把 PDF 的每一页导出为独立文件（最多 1000 页）。</p>
+        <label data-name="源 PDF" data-role="field">源 PDF</label>
+        <input id="every-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <button id="every-run" data-name="执行逐页拆分" data-role="action">逐页拆分</button>
+        <div class="result" id="every-result" data-name="逐页拆分结果" data-role="result" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <p id="status" data-name="运行状态" data-role="status"></p>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

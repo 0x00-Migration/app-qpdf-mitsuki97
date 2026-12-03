@@ -1,4 +1,4 @@
 export default {
-  intro: '编辑 index.html 和 src/main.js，acdev dev 会自动刷新页面。',
+  intro: '基于开源 qpdf 11.9.1 的 PDF 工具，全部操作在本机完成。',
   status: '语言 {language} · {time}',
 }
