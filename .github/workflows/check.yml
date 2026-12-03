@@ -39,8 +39,22 @@ jobs:
           out, inserted = [], False
           for line in lines:
               out.append(line)
-              if 'untar ' in line and 'stage/runtime' in line and 'could not unpack' in line:
-                  out.append('  [ -f "$stage/runtime/acde" ] || mv "$stage/runtime/acdev" "$stage/runtime/acde"\n')
+              # The 1.2.3 runtime tarball's binary may be named "acdev" or
+              # "acde" directly at stage/runtime/. Normalise it to "acdev":
+              # whatever the archive contains, copy the single regular file
+              # to the expected name before the installer checks for it.
+              if '[ -f "$stage/runtime/acdev" ] && [ ! -h "$stage/runtime/acdev" ]' in line:
+                  out.insert(
+                      len(out) - 1,
+                      '  echo "runtime contents:"; ls -la "$stage/runtime" || true\n'
+                      '  if [ ! -f "$stage/runtime/acdev" ] || [ -h "$stage/runtime/acdev" ]; then\n'
+                      '    rm -f "$stage/runtime/acdev"\n'
+                      '    for _rt in "$stage/runtime"/*; do\n'
+                      '      [ -f "$_rt" ] && [ ! -h "$_rt" ] || continue\n'
+                      '      cp "$_rt" "$stage/runtime/acdev" && break\n'
+                      '    done\n'
+                      '  fi\n',
+                  )
                   inserted = True
           assert inserted, 'acdev installer layout changed; review the runtime-name workaround'
           open(p, 'w').writelines(out)
