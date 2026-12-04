@@ -4,7 +4,7 @@
   "type": "app",
   "id": "qpdf",
   "label": "qpdf — PDF 工具",
-  "icon": "files",
+  "icon": "system-file-manager",
   "entry": "index.html",
   "size": [980, 720],
   "multiple": true,
