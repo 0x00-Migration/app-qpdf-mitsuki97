@@ -44,6 +44,22 @@ function qpdfEnv(): NodeJS.ProcessEnv {
   return { ...process.env, LD_LIBRARY_PATH: current ? QPDF_LIB + ':' + current : QPDF_LIB }
 }
 
+function qpdfLoader(): string | null {
+  // Dopame's app sandbox does not expose /lib64 even though the guest system
+  // has glibc there. Launch the unchanged release binary through the loader
+  // belonging to this process's libc when its PT_INTERP path is unavailable.
+  const interpreter = '/lib64/ld-linux-x86-64.so.2'
+  if (existsSync(interpreter)) return null
+  try {
+    const libc = readFileSync('/proc/self/maps', 'utf8').match(/(\/nix\/store\/[^ \n]+\/lib\/libc\.so\.6)/)?.[1]
+    if (!libc) return null
+    const loader = join(dirname(libc), 'ld-linux-x86-64.so.2')
+    return existsSync(loader) ? loader : null
+  } catch {
+    return null
+  }
+}
+
 export interface QpdfRequest {
   op: string
   files?: { name: string; data: string }[] // data is base64
@@ -84,7 +100,13 @@ function decodeBase64(value: string): Uint8Array {
 
 function run(args: string[], cwd: string): { status: number | null; stdout: string; stderr: string; error?: string } {
   ensureExecutable()
-  const r = spawnSync(QPDF, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env: qpdfEnv() })
+  const loader = qpdfLoader()
+  const r = spawnSync(loader ?? QPDF, loader ? [QPDF, ...args] : args, {
+    cwd,
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+    env: qpdfEnv(),
+  })
   return { status: r.status, stdout: r.stdout ?? '', stderr: r.stderr ?? '', error: r.error?.message }
 }
 
@@ -93,7 +115,7 @@ function validatePages(spec: string): boolean {
   return /^[0-9,zr,\- ]+$/.test(spec) && spec.trim().length > 0
 }
 
-function process(req: QpdfRequest): QpdfResponse {
+function handleRequest(req: QpdfRequest): QpdfResponse {
   if (!existsSync(QPDF)) return fail('qpdf binary is missing from the package', QPDF)
   const op = (req.op || '').trim()
   const files = req.files ?? []
@@ -221,7 +243,7 @@ export default {
     if (request.method !== 'POST') return json(fail('Method not allowed'), 405)
     try {
       const body = (await request.json()) as QpdfRequest
-      const result = process(body)
+      const result = handleRequest(body)
       return json(result, result.ok ? 200 : 400)
     } catch (e) {
       return json(fail('Invalid request', (e as Error)?.message ?? String(e)), 400)

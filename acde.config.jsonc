@@ -8,9 +8,9 @@
   "entry": "index.html",
   "size": [980, 720],
   "multiple": true,
-  // The app picks PDFs through the file input / acde:fs; no system capabilities
-  // are required beyond its own private folder.
-  "capabilities": {},
+  // The downloads place provides a fallback when the desktop file chooser is
+  // unavailable; the standard file input remains available as well.
+  "capabilities": { "fs": { "roots": ["downloads"] } },
   "optional": [],
   "services": [],
   "backend": {

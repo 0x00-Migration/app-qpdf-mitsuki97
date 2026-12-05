@@ -1,10 +1,61 @@
 import { locale, t, translate } from './i18n.js'
+import { fs } from 'acde:fs'
 
 translate()
 
 // ---------- helpers ----------
 
 function $(id) { return document.getElementById(id) }
+
+const selectedFiles = new Map()
+
+function selectedFile(id) {
+  return selectedFiles.get(id) || $(id).files[0]
+}
+
+async function populateDownloads() {
+  const selectors = [...document.querySelectorAll('[data-download-for]')]
+  try {
+    const { entries } = await fs.list('downloads', '')
+    const pdfs = entries.filter((entry) => entry.kind === 'file' && entry.name.toLowerCase().endsWith('.pdf'))
+    for (const select of selectors) {
+      select.replaceChildren(new Option(pdfs.length ? '选择下载目录中的 PDF' : '下载目录中没有 PDF', ''))
+      for (const entry of pdfs) select.add(new Option(entry.name, entry.name))
+    }
+  } catch (error) {
+    for (const select of selectors) {
+      select.replaceChildren(new Option('无法读取下载目录', ''))
+      select.disabled = true
+      select.nextElementSibling.disabled = true
+    }
+    console.warn('Could not list PDFs in Downloads:', error)
+  }
+}
+
+document.querySelectorAll('[data-load-download]').forEach((button) => {
+  button.addEventListener('click', async () => {
+    const id = button.dataset.loadDownload
+    const select = document.querySelector(`[data-download-for="${id}"]`)
+    if (!select.value) return
+    button.disabled = true
+    try {
+      const { data } = await fs.readBytes('downloads', select.value)
+      selectedFiles.set(id, new File([data], select.value, { type: 'application/pdf' }))
+      button.textContent = '已载入'
+    } catch (error) {
+      button.textContent = '读取失败'
+      console.error('Could not read PDF from Downloads:', error)
+    } finally {
+      setTimeout(() => { button.disabled = false; button.textContent = '使用文件' }, 1200)
+    }
+  })
+})
+
+document.querySelectorAll('input[type="file"]').forEach((input) => {
+  input.addEventListener('change', () => selectedFiles.delete(input.id))
+})
+
+populateDownloads()
 
 function setStatus(text, kind = '') {
   const el = $('status')
@@ -31,15 +82,8 @@ function base64ToBytes(base64) {
   return out
 }
 
-function download(data, name) {
-  const url = URL.createObjectURL(new Blob([base64ToBytes(data)], { type: 'application/pdf' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name || 'result.pdf'
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 10000)
+async function download(data, name) {
+  await fs.writeFile('downloads', name || 'result.pdf', base64ToBytes(data))
 }
 
 async function callBackend(payload) {
@@ -64,10 +108,15 @@ function saveResult(el, result, label) {
       `<a class="download" href="#" data-page="${i}">${p.name}</a>`).join(' ')
     el.innerHTML = `<span class="result ok">${label}：共 ${result.pages.length} 页</span><div>${links}</div>`
     el.querySelectorAll('a[data-page]').forEach((link) => {
-      link.addEventListener('click', (e) => {
+      link.addEventListener('click', async (e) => {
         e.preventDefault()
         const p = result.pages[Number(link.dataset.page)]
-        download(p.data, p.name)
+        try {
+          await download(p.data, p.name)
+          link.textContent = `已保存：${p.name}`
+        } catch (error) {
+          report(el, '保存失败：' + ((error && error.message) || String(error)), 'err')
+        }
       })
     })
     el.className = 'result ok'
@@ -76,8 +125,16 @@ function saveResult(el, result, label) {
     const a = document.createElement('a')
     a.className = 'download'
     a.href = '#'
-    a.textContent = '下载 ' + (result.name || 'result.pdf')
-    a.addEventListener('click', (e) => { e.preventDefault(); download(result.data, result.name) })
+    a.textContent = '保存到下载目录'
+    a.addEventListener('click', async (e) => {
+      e.preventDefault()
+      try {
+        await download(result.data, result.name)
+        a.textContent = `已保存：${result.name || 'result.pdf'}`
+      } catch (error) {
+        report(el, '保存失败：' + ((error && error.message) || String(error)), 'err')
+      }
+    })
     el.appendChild(a)
   }
 }
@@ -106,15 +163,15 @@ async function bind(buttonId, resultId, fn) {
 }
 
 bind('merge-run', 'merge-result', async (el) => {
-  const a = $('merge-a').files[0]
-  const b = $('merge-b').files[0]
+  const a = selectedFile('merge-a')
+  const b = selectedFile('merge-b')
   if (!guard(el, a && b, '请选择两个 PDF 文件')) return
   const result = await callBackend({ op: 'merge', files: [await toFileEntry(a), await toFileEntry(b)] })
   saveResult(el, result, '合并')
 })
 
 bind('split-run', 'split-result', async (el) => {
-  const f = $('split-file').files[0]
+  const f = selectedFile('split-file')
   const pages = $('split-pages').value.trim()
   if (!guard(el, f, '请选择源 PDF')) return
   if (!guard(el, pages, '请填写页码范围')) return
@@ -123,7 +180,7 @@ bind('split-run', 'split-result', async (el) => {
 })
 
 bind('rotate-run', 'rotate-result', async (el) => {
-  const f = $('rotate-file').files[0]
+  const f = selectedFile('rotate-file')
   const pages = $('rotate-pages').value.trim()
   const angle = $('rotate-angle').value
   if (!guard(el, f, '请选择源 PDF')) return
@@ -133,7 +190,7 @@ bind('rotate-run', 'rotate-result', async (el) => {
 })
 
 bind('encrypt-run', 'crypt-result', async (el) => {
-  const f = $('crypt-file').files[0]
+  const f = selectedFile('crypt-file')
   const password = $('crypt-password').value
   if (!guard(el, f, '请选择源 PDF')) return
   if (!guard(el, password, '请输入密码')) return
@@ -142,7 +199,7 @@ bind('encrypt-run', 'crypt-result', async (el) => {
 })
 
 bind('decrypt-run', 'crypt-result', async (el) => {
-  const f = $('crypt-file').files[0]
+  const f = selectedFile('crypt-file')
   const password = $('crypt-password').value
   if (!guard(el, f, '请选择加密的 PDF')) return
   if (!guard(el, password, '请输入密码')) return
@@ -151,21 +208,21 @@ bind('decrypt-run', 'crypt-result', async (el) => {
 })
 
 bind('info-run', 'info-result', async (el) => {
-  const f = $('info-file').files[0]
+  const f = selectedFile('info-file')
   if (!guard(el, f, '请选择源 PDF')) return
   const result = await callBackend({ op: 'info', files: [await toFileEntry(f)] })
   report(el, result.info || '（无信息）', 'ok')
 })
 
 bind('check-run', 'info-result', async (el) => {
-  const f = $('info-file').files[0]
+  const f = selectedFile('info-file')
   if (!guard(el, f, '请选择源 PDF')) return
   const result = await callBackend({ op: 'check', files: [await toFileEntry(f)] })
   report(el, result.info || '检查完成', 'ok')
 })
 
 bind('every-run', 'every-result', async (el) => {
-  const f = $('every-file').files[0]
+  const f = selectedFile('every-file')
   if (!guard(el, f, '请选择源 PDF')) return
   const result = await callBackend({ op: 'split-every', files: [await toFileEntry(f)] })
   saveResult(el, result, '逐页拆分')

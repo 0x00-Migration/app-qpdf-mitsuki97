@@ -35,6 +35,9 @@
         background: #fff; color: #1f1d26; font: inherit; font-size: 13px;
       }
       input[type=file] { padding: 6px }
+      .download-picker { display: flex; gap: 8px; margin-top: 6px }
+      .download-picker select { min-width: 0; flex: 1 }
+      .download-picker button { width: auto; margin: 0; padding: 7px 10px; white-space: nowrap }
       .row { display: flex; gap: 8px }
       .row > * { flex: 1 }
       button {
@@ -68,8 +71,10 @@
         <p class="hint">按顺序选择两个 PDF，合并为一个文件。</p>
         <label data-name="第一个 PDF" data-role="field">第一个 PDF</label>
         <input id="merge-a" type="file" accept="application/pdf,.pdf" aria-label="第一个 PDF" />
+        <div class="download-picker"><select data-download-for="merge-a" aria-label="下载目录 PDF"></select><button type="button" data-load-download="merge-a">使用文件</button></div>
         <label data-name="第二个 PDF" data-role="field">第二个 PDF</label>
         <input id="merge-b" type="file" accept="application/pdf,.pdf" aria-label="第二个 PDF" />
+        <div class="download-picker"><select data-download-for="merge-b" aria-label="下载目录 PDF"></select><button type="button" data-load-download="merge-b">使用文件</button></div>
         <button id="merge-run" data-name="执行合并 PDF" data-role="action">合并</button>
         <div class="result" id="merge-result" data-name="合并结果" data-role="result" aria-live="polite"></div>
       </section>
@@ -80,6 +85,7 @@
         <p class="hint">输入页码范围，如 1-3 或 1,3,5。</p>
         <label data-name="源 PDF" data-role="field">源 PDF</label>
         <input id="split-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <div class="download-picker"><select data-download-for="split-file" aria-label="下载目录 PDF"></select><button type="button" data-load-download="split-file">使用文件</button></div>
         <label data-name="页码范围" data-role="field">页码范围</label>
         <input id="split-pages" type="text" value="1" aria-label="页码范围" />
         <button id="split-run" data-name="执行拆分 PDF" data-role="action">拆分</button>
@@ -92,6 +98,7 @@
         <p class="hint">选择页码范围和旋转角度。</p>
         <label data-name="源 PDF" data-role="field">源 PDF</label>
         <input id="rotate-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <div class="download-picker"><select data-download-for="rotate-file" aria-label="下载目录 PDF"></select><button type="button" data-load-download="rotate-file">使用文件</button></div>
         <div class="row">
           <div>
             <label data-name="页码范围" data-role="field">页码范围</label>
@@ -116,6 +123,7 @@
         <p class="hint">先加密，再把加密后的文件拖到下面解密，验证加解密闭环。</p>
         <label data-name="源 PDF" data-role="field">源 PDF</label>
         <input id="crypt-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <div class="download-picker"><select data-download-for="crypt-file" aria-label="下载目录 PDF"></select><button type="button" data-load-download="crypt-file">使用文件</button></div>
         <label data-name="密码" data-role="field">密码</label>
         <input id="crypt-password" type="text" value="dopame" aria-label="密码" />
         <div class="row">
@@ -131,6 +139,7 @@
         <p class="hint">显示页数、加密信息，或检查 PDF 结构是否完好。</p>
         <label data-name="源 PDF" data-role="field">源 PDF</label>
         <input id="info-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <div class="download-picker"><select data-download-for="info-file" aria-label="下载目录 PDF"></select><button type="button" data-load-download="info-file">使用文件</button></div>
         <div class="row">
           <button id="info-run" data-name="查看 PDF 信息" data-role="action">查看信息</button>
           <button id="check-run" data-name="检查 PDF 结构" data-role="action">检查结构</button>
@@ -143,6 +152,7 @@
         <p class="hint">把 PDF 的每一页导出为独立文件（最多 1000 页）。</p>
         <label data-name="源 PDF" data-role="field">源 PDF</label>
         <input id="every-file" type="file" accept="application/pdf,.pdf" aria-label="源 PDF" />
+        <div class="download-picker"><select data-download-for="every-file" aria-label="下载目录 PDF"></select><button type="button" data-load-download="every-file">使用文件</button></div>
         <button id="every-run" data-name="执行逐页拆分" data-role="action">逐页拆分</button>
         <div class="result" id="every-result" data-name="逐页拆分结果" data-role="result" aria-live="polite"></div>
       </section>

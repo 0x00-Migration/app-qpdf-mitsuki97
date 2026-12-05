@@ -7,7 +7,7 @@
 - 地址：https://github.com/qpdf/qpdf
 - 版本：**11.9.1**（固定标签 `v11.9.1`）
 - 许可证：**Artistic License 2.0**（见随包的 `LICENSE`；原项目官网 https://qpdf.sourceforge.io/）
-- 随包二进制：官方 release 的 `qpdf-11.9.1-bin-linux-x86_64.zip`（SHA256 `64eb765a32f41a79d881cc41b867cc23916c3b444f80cc1de6c02ed9547db8e4`），是 Ubuntu LTS 构建的 **Linux x86_64** 准静态发行物，自带 `lib/` 依赖并把 RUNPATH 设为相对 `../lib`，可重定位。
+- 随包二进制：官方 release 的 `qpdf-11.9.1-bin-linux-x86_64.zip`（SHA256 `64eb765a32f41a79d881cc41b867cc23916c3b444f80cc1de6c02ed9547db8e4`），是 Ubuntu LTS 构建的 **Linux x86_64** 发行物，把 RUNPATH 设为相对 `../lib`，可重定位。为满足 Dopame 精简系统的运行依赖，`vendor/qpdf/lib/` 还包含 `libstdc++`、zlib、GMP；对应版权文本在 `vendor/qpdf/licenses/`。
 - 随包位置：`vendor/qpdf/bin/qpdf` + `vendor/qpdf/lib/*`
 
 ## 改了什么
@@ -21,7 +21,7 @@
 
 ## 服务
 
-- **随包带的**：qpdf 11.9.1 Linux x86_64 可执行程序（`vendor/qpdf/bin/qpdf`，含 `vendor/qpdf/lib/` 下的 `libqpdf.so.29`、`libgnutls.so.30`、`libjpeg.so.8`、`libstdc++` 等依赖的相对可重定位目录）。后端用**绝对路径**调用它，不依赖系统安装 qpdf。
+- **随包带的**：qpdf 11.9.1 Linux x86_64 可执行程序，以及运行所需的共享库（`vendor/qpdf/lib/`），包括 `libqpdf.so.29`、GnuTLS、JPEG、libstdc++、zlib 和 GMP。GMP、libstdc++、zlib 的许可文本随包保存在 `vendor/qpdf/licenses/`。后端用**绝对路径**调用它，不依赖系统安装 qpdf 或这些共享库。
 - **现场安装的**：无。qpdf 完全随包，干净 Dopame OS 上只装本应用即可运行。
 - **通信方式**：网页与后端走同源 `/api/qpdf`（Dopame OS 运行时把 `/api/…` 直接交给本应用后端，不需要 TCP 端口）。后端与 qpdf 通过进程的 stdin/stdout/stderr 和文件交换数据。
 
