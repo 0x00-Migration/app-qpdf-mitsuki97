@@ -233,6 +233,7 @@ bind('every-run', 'every-result', async (el) => {
 // These handlers let Dopame OS's manager call our core functions with natural
 // language. The declarations live in acde.config.jsonc "actions"; the actual
 // work is done by our own backend, so every handler forwards to /api/qpdf.
+;(async () => {
 try {
   // Build the specifier at runtime so older acdev checkers (which only know
   // the 0.1.x module set) do not reject the static import. On a runtime that
@@ -312,6 +313,7 @@ try {
   // unavailable. This is expected on older acdev versions.
   console.warn('acde:actions unavailable:', e)
 }
+})()
 
 // Backend health check (non-fatal, informative).
 fetch('/api/health').then((r) => r.json()).then((b) => {
