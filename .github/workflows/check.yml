@@ -16,7 +16,7 @@ env:
   # 1.2.3 is the first released acdev that packages `backend.files` and
   # declares `actions` (Manager AI). 0.1.3 silently drops both, which would
   # leave the bundled qpdf binary out of the package.
-  ACDEV_VERSION: 1.2.3
+  ACDEV_VERSION: 1.2.3-ces.7
 
 jobs:
   check:
@@ -32,7 +32,7 @@ jobs:
           # The 1.2.3 Linux runtime tarball currently ships its binary as
           # "acdev" while the installer checks for "acde". Normalise the name
           # before the check so the pinned version installs cleanly.
-          curl -fsSL https://dl.0x00.community/agentcomputer/acdev/install.sh -o acdev-install.sh
+          curl -fsSL https://dl.0x00.community/ces/acdev/ces-7/install.sh -o acdev-install.sh
           python3 - <<'PY'
           p = 'acdev-install.sh'
           lines = open(p).readlines()
