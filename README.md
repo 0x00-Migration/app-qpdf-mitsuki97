@@ -68,47 +68,40 @@
 
 ### 总管能操作
 
-`index.html` 里给所有操作区、字段、按钮、结果区加了 `data-name` / `data-role` 语义标记，例如：
+按官方 FAQ Q16–Q18 与 Q21：第三方应用运行在独立进程，总管的屏幕工具无法直接读取其页面控件，因此"总管能操作"同样通过**应用动作（Actions）**完成——总管把下列动作当工具调用，而不是靠像素或页面语义树点击。
 
-- `data-name="合并两个 PDF"` / `data-role="operation"`：合并操作卡片；
-- `data-name="第一个 PDF"` / `data-role="field"`：合并的第一个文件输入框；
-- `data-name="执行 PDF 加密"` / `data-role="action"`：加密按钮；
-- `data-name="分页范围"` / `data-role="field"`：拆分与旋转的页码输入框。
-
-总管可据此在页面上定位并操作各功能。
+页面仍使用原生控件（`<button>` / `<select>` / `<input>`）并配 `aria-label` 可读名称（共 18 处），结果区用文字反馈（"合并成功：merge.pdf"、"解密成功：decrypted.pdf"），便于人工与总管核对；`data-name` / `data-role` 仅作补充说明，不作为无障碍名称的替代。下面"总管能调用"一节即为总管操作本应用的方式。
 
 ### 总管能调用
 
 在 `acde.config.jsonc` 的 `actions` 里声明了 6 个功能，`src/main.js` 用 `acde:actions` 登记了全部处理函数（逻辑走自家后端 `/api/qpdf`）：
 
-| 功能名 | 覆盖 | 说明 |
-|---|---|---|
-| `merge_pdfs` | 核心功能 1 | 合并两个 PDF，返回合并后文件 |
-| `split_pdf` | 核心功能 2 | 按页码范围拆分，返回拆出的文件 |
-| `rotate_pdf_pages` | 核心功能 3 | 旋转指定页，返回旋转后文件 |
-| `encrypt_pdf` | 核心功能 4 | 加密码，返回加密后文件 |
-| `decrypt_pdf` | 核心功能 4 | 按密码解密，返回解密后文件 |
-| `inspect_pdf` | 新功能 1 | 查看页数与加密状态 |
+| 功能名 | 覆盖的核心任务 | 测试数据 | 预期结果 |
+|---|---|---|---|
+| `merge_pdfs` | 核心 1 合并两个 PDF 并下载 | `files`: 3 页 PDF + 2 页 PDF（各含 `name` 与 base64 `data`） | `ok:true`，`output.name=merge.pdf`，`output.data` 解码后为 **5 页** PDF |
+| `split_pdf` | 核心 2 按页码范围拆分 | `files[0]`: 3 页 PDF，`pages:"1-2"` | `ok:true`，输出 PDF **2 页** |
+| `rotate_pdf_pages` | 核心 3 旋转指定页 | `files[0]`: 3 页 PDF，`pages:"1"`，`angle:"+90"` | `ok:true`，输出 3 页，仅第 1 页 `/Rotate 90` |
+| `encrypt_pdf` | 核心 4 加密码 | `files[0]`: 未加密 PDF，`password:"dopame"`，`bitDepth:256` | `ok:true`；无密码打开失败，密码 `dopame` 可打开 |
+| `decrypt_pdf` | 核心 4 解除密码 | `files[0]`: 上一步加密产物，`password:"dopame"` | `ok:true`，输出无需密码且内容一致的 3 页 PDF |
+| `inspect_pdf` | 新功能 1 查看信息 | `files[0]`: 3 页 PDF | `ok:true`，`output.info` 含页数 `3` 与未加密状态 |
 
-每个处理函数都校验参数、返回 `{ ok: true, output }` 或 `{ error: { code, message } }`，并用 `call.progress` 回报进度。本地可用 `acdev action qpdf <功能名> '<JSON 参数>'` 调试（来自选手指南；需支持 actions 的 acdev 版本）。
+每个处理函数都校验参数、返回 `{ ok: true, output }` 或 `{ error: { code, message } }`，并用 `call.progress` 回报进度。本地可用 `acdev action qpdf <功能名> '<JSON 参数>'` 调试；2026-12-08 在 Dopame guest 会话中实测 `acdev action qpdf merge_pdfs - --session vm`，返回 `ok:true` 与 5 页合并 PDF（progress 10%/40%/100%）。
 
 ## 本地验收环境实测（acdev vm / 真实 Dopame OS）
 
-在 QEMU + TCG 中启动真实 Dopame OS（`Linux dopame 7.3.5-1-ackernel x86_64`，`/etc/os-release` 为 `NAME="Dopame"`），把随包的 `vendor/qpdf/` 通过 QEMU Guest Agent 原样复制进 guest 的 `/tmp/qpdf/`，用与 `server.ts` 完全相同的命令行逐条执行核心功能。**全部通过**，原始证据见 `evidence/vm-acceptance-test.txt`。
+2026-12-08 在 WSL2/KVM 中启动官方 Dopame qcow2 的**独立全新 overlay**（只装本应用），打开应用 UI，用下载目录下拉框 + 使用文件按钮逐条操作四条核心功能。完整证据见 `../说明/qpdf/验收证据_2026-12-08.md`。
 
-| 验证项 | guest 内结果 |
+| 验证项 | guest UI 操作与结果 |
 |---|---|
-| `qpdf --version` | `qpdf version 11.9.1`（随包 Linux x86_64 二进制在干净 Dopame OS 上独立运行，无需系统安装） |
-| 合并两个 PDF（3 页 + 2 页） | 输出 5 页 ✅ |
-| 按页拆分 `1-2` | 输出 2 页 ✅ |
-| 旋转第 1 页 `+90` | 输出 3 页，文件正常生成 ✅ |
-| 加密 256 位 / AESv3 | `R = 6`，stream encryption method: AESv3 ✅ |
-| 无密码打开加密 PDF | 失败（`EXIT=2`），证明加密真实生效 ✅ |
-| 错误密码打开 | 失败（`EXIT=2`）✅ |
-| 正确密码打开 | 成功，3 页 ✅ |
-| 解密 | 成功，输出 3 页 ✅ |
+| 合并两个 PDF（3 页 + 2 页） | 选文件→合并→保存到下载目录 → `merge.pdf`，UI 显示 **5 页** ✅ |
+| 按页拆分 `1-2` | `split.pdf`，UI 显示 **2 页** ✅ |
+| 旋转第 1 页 `+90` | `rotate.pdf`，3 页；随包 qpdf QDF 只有一处 `/Rotate 90` ✅ |
+| 加密 256 位 | `encrypt.pdf`；无密码打开失败（`invalid password`），`dopame` 打开 3 页 ✅ |
+| 解密 | `decrypted.pdf`，UI 显示 3 页未加密 ✅ |
+| 稳定性 | 四条流程完整跑第二遍全部成功，控制台无错误 ✅ |
+| 持久安装 | guest 普通重启后应用仍在 `apps.list`、可从启动器打开 ✅ |
 
-这实证了判定线 1（完整打包）与判定线 2 的 Linux 运行前提：随包二进制在真实 Dopame OS 上可直接运行，四条核心功能等价的 qpdf 命令全部得到预期结果。CI 产物也已检查：`backend/vendor/qpdf/bin/qpdf` 存在且权限为 `100755`。
+早期 `evidence/vm-acceptance-test.txt` 记录的是在 guest 命令行运行随包 qpdf 的 CLI 结果，只作 Linux 二进制与命令行为的补充证据，**不作为官方 UI 验收证据**。CI 产物已检查：`backend/vendor/qpdf/bin/qpdf` 存在且权限为 `100755`。
 
 ## AI 工具
 
